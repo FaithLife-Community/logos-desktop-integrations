@@ -446,14 +446,7 @@ def find_logos_dirs(override=""):
     if override:
         candidates = [Path(override).expanduser()]
     else:
-        roots = []
-        for cfg in glob.glob(str(XDG_DATA / "FaithLife-Community" / "*" / "*.json")):
-            try:
-                inst = json.load(open(cfg)).get("install_dir")
-                if inst:
-                    roots.append(Path(inst))
-            except Exception:
-                pass
+        roots = oudedetai_install_dirs()
         roots += [Path(p) for p in glob.glob(str(XDG_DATA / "FaithLife-Community" / "*"))]
         roots += [Path(p) for p in glob.glob(str(HOME / "*Bible*")) + glob.glob(str(HOME / "Verbum*"))]
         for r in roots:
@@ -2254,10 +2247,25 @@ def cli_reading_plans():
 LAYOUT_PREFIX = "layout:"  # our own scheme: layout:<name> opens a saved Logos layout
 
 
+def oudedetai_install_dirs():
+    dirs = []
+    for cfg in sorted(glob.glob(str(XDG_CONFIG / "FaithLife-Community" / "*.json"))
+                      + glob.glob(str(XDG_DATA / "FaithLife-Community" / "*" / "*.json"))):
+        try:
+            inst = json.load(open(cfg)).get("install_dir")
+            if inst and Path(inst).expanduser() not in dirs:
+                dirs.append(Path(inst).expanduser())
+        except Exception:
+            pass
+    return dirs
+
+
 def find_oudedetai():
     """Ou Dedetai's launcher, which runs programs in Logos's Wine prefix (--wine)."""
-    for p in sorted(glob.glob(str(XDG_DATA / "FaithLife-Community" / "*" / "oudedetai"))):
-        if os.access(p, os.X_OK):
+    found = [str(d / "oudedetai") for d in oudedetai_install_dirs()]
+    found += sorted(glob.glob(str(XDG_DATA / "FaithLife-Community" / "*" / "oudedetai")))
+    for p in found:
+        if os.path.isfile(p) and os.access(p, os.X_OK):
             return p
     return None
 
